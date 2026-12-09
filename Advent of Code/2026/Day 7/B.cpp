@@ -2,38 +2,27 @@
 using namespace std;
 
 using ii = pair<int, int>;
+using sii = pair<string, ii>;
+using ss = pair<string, string>;
 
-map<string, optional<ii>> M;
-map<string, vector<vector<string>>> neigh;
-map<string, vector<ii>> upd;
+ii operator+(const ii& a, const ii& b) {
+    return {a.first + b.first, a.second + b.second};
+}
 
-optional<ii> Solve(const string& s) {
-    auto it = M.find(s);
-    if (it != M.end())
-        return it->second;
-    int pnt = 0;
-    for (int z = 0; z < neigh[s].size(); z++) {
-        auto& V = neigh[s][z];
-        if (V.size() == 1) {
-            auto got = Solve(V[0]);
-            if (!got) {
-                ++pnt;
-                continue;
-            }
-            got->first += upd[s][pnt].first;
-            got->second += upd[s][pnt].second;
-            return M[s] = got;
-        }
-        if (V.size() == 2) {
-            auto got1 = Solve(V[0]);
-            auto got2 = Solve(V[1]);
-            if (!got1 || !got2)
-                continue;
-            return M[s] = {(got1->first + got2->first) / 2,
-                (got1->second + got2->second) / 2};
-        }
-    }
-    return M[s] = {};
+ii operator-(const ii& p) {
+    return {-p.first, -p.second};
+}
+
+ii operator-(const ii& a, const ii& b) {
+    return a + (-b);
+}
+
+ii operator*(int a, const ii& p) {
+    return {a * p.first, a * p.second};
+}
+
+ii operator/(const ii& a, int p) {
+    return {a.first / p, a.second / p};
 }
 
 ii parsePair(string s) {
@@ -46,11 +35,18 @@ ii parsePair(string s) {
     return {a, b};
 }
 
-int main()
-{
+int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
     freopen("input.txt", "r", stdin);
+    freopen("output.txt", "w", stdout);
+    map<string, vector<sii>> neigh;
+    vector<array<string, 3>> mids;
+    map<ss, vector<string>> midneighs;
+    map<string, vector<int>> my;
+    map<string, ii> dist;
+    queue<string> Q;
+    set<ss> edge;
     string s;
     while (cin >> s) {
         string tmp;
@@ -58,26 +54,82 @@ int main()
         cin >> tmp;
         if (tmp == "at") {
             cin >> tmp;
-            M[s] = parsePair(tmp);
+            dist[s] = parsePair(tmp);
+            Q.push(s);
         } else if (tmp == "between") {
             string a;
             cin >> a;
             cin >> tmp;
             string b;
             cin >> b;
-            neigh[s].push_back({a, b});
+            my[a].push_back(mids.size());
+            my[b].push_back(mids.size());
+            my[s].push_back(mids.size());
+            midneighs[{a, b}].push_back(s);
+            midneighs[{b, a}].push_back(s);
+            mids.push_back({a, s, b});
         } else {
-            upd[s].push_back(parsePair(tmp));
+            ii add = parsePair(tmp);
             cin >> tmp;
             cin >> tmp;
-            neigh[s].push_back({tmp});
+            neigh[s].emplace_back(tmp, -add);
+            neigh[tmp].emplace_back(s, add);
+            edge.emplace(s, tmp);
+            edge.emplace(tmp, s);
         }
     }
-    auto res = Solve("X");
-    if (!res) {
-        cout << "nothing :(" << endl;
-        return 0;
+    for (auto& [key, V] : midneighs) {
+        auto lst = V[0];
+        for (int i = 1; i < V.size(); i++) {
+            neigh[lst].emplace_back(V[i], ii{0, 0});
+            neigh[V[i]].emplace_back(lst, ii{0, 0});
+            cout << "matched " << lst << " " << V[i] << endl;
+            lst = V[i];
+        }
     }
-    cout << res->first << "," << res->second << "\n";
+    while (!Q.empty()) {
+        auto v = Q.front();
+        cout << v << ": " << dist[v].first << "," << dist[v].second << endl;
+        Q.pop();
+        if (v == "X") {
+            cout << dist[v].first << "," << dist[v].second << "\n";
+            return 0;
+        }
+        for (auto& [u, add] : neigh[v])
+            if (!dist.contains(u)) {
+                dist[u] = dist[v] + add;
+                Q.push(u);
+            }
+        for (auto ind : my[v])
+            if (dist.contains(mids[ind][0]) && dist.contains(mids[ind][1]) &&
+                !dist.contains(mids[ind][2])) {
+                dist[mids[ind][2]] = 2 * dist[mids[ind][1]] - dist[mids[ind][0]];
+                Q.push(mids[ind][2]);
+            } else if (dist.contains(mids[ind][2]) && dist.contains(mids[ind][1]) &&
+                !dist.contains(mids[ind][0])) {
+                dist[mids[ind][0]] = 2 * dist[mids[ind][1]] - dist[mids[ind][2]];
+                Q.push(mids[ind][0]);
+            } else if (dist.contains(mids[ind][0]) && dist.contains(mids[ind][2]) &&
+                !dist.contains(mids[ind][1])) {
+                dist[mids[ind][1]] = (dist[mids[ind][0]] + dist[mids[ind][2]]) / 2;
+                Q.push(mids[ind][1]);
+            }
+    }
+    for (auto& V : mids) {
+        int cnt = 0;
+        for (auto x : V)
+            cnt += dist.contains(x);
+        cout << cnt << endl;
+        if (cnt == 1) {
+            vector<string> tmp;
+            for (auto x : V)
+                if (!dist.contains(x))
+                    tmp.push_back(x);
+            if (edge.contains({tmp[0], tmp[1]})) {
+                cout <<"found!" << endl;
+            }
+        }
+    }
+    cout << ":(\n";
     return 0;
 }
