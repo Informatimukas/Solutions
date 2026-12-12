@@ -6,7 +6,6 @@ using ll = long long;
 
 const vector dx = {-1, 0, 1, 0};
 const vector dy = {0, -1, 0, 1};
-const string symbs = ""
 
 void Inc(int& blocked, int& good, int x) {
     if (x == -1)
@@ -27,6 +26,7 @@ void Check(const vector<string>& B, vector<vector<int>>& H, vector<vector<int>>&
     Inc(blocked, good, V[p.first][p.second + 1]);
     if (blocked == 2 || good == 2) {
         Q.push(p);
+        tk[p.first][p.second] = true;
         int def = blocked == 2 ? 1 : -1;
         if (!H[p.first][p.second])
             H[p.first][p.second] = def;
@@ -37,6 +37,51 @@ void Check(const vector<string>& B, vector<vector<int>>& H, vector<vector<int>>&
         if (!V[p.first][p.second + 1])
             V[p.first][p.second + 1] = def;
     }
+}
+
+char getSymbol(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& V) {
+    if (H[r][c] == 1 && H[r + 1][c] == 1)
+        return '|';
+    if (V[r][c] == 1 && V[r][c + 1] == 1)
+        return '-';
+    if (H[r + 1][c] == 1 && V[r][c + 1] == 1)
+        return 'F';
+    if (H[r + 1][c] == 1 && V[r][c] == 1)
+        return '7';
+    if (H[r][c] == 1 && V[r][c + 1] == 1)
+        return 'L';
+    if (H[r][c] == 1 && V[r][c] == 1)
+        return 'J';
+    return '?';
+}
+
+int Eval(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& V) {
+    int mult = (r + 1000 * c + 1);
+    int sym;
+    if (H[r][c] == 1 && H[r + 1][c] == 1)
+        sym = 2;
+    else if (V[r][c] == 1 && V[r][c + 1] == 1)
+        sym = 3;
+    else if (H[r + 1][c] == 1 && V[r][c + 1] == 1)
+        sym = 5;
+    else if (H[r + 1][c] == 1 && V[r][c] == 1)
+        sym = 7;
+    else if (H[r][c] == 1 && V[r][c + 1] == 1)
+        sym = 11;
+    else if (H[r][c] == 1 && V[r][c] == 1)
+        sym = 13;
+    else {
+        cout << r << " " << c << " failed" << endl;
+        cout << "above " << H[r][c] << endl;
+        cout << "below " << H[r + 1][c] << endl;
+        cout << "left " << V[r][c] << endl;
+        cout << "right " << V[r][c + 1] << endl;
+        sym = 0;
+    }
+    cout << "r = " << r << ", c = " << c << endl;
+    cout << "mult = " << mult << endl;
+    cout << "sym = " << sym << endl;
+    return mult * sym;
 }
 
 int main() {
@@ -60,8 +105,11 @@ int main() {
         for (int j = 0; j < m; j++)
             if (B[i][j] == '#')
                 V[i][j] = V[i][j + 1] = H[i][j] = H[i + 1][j] = -1;
-            else if (B[i][j] == '')
-                if (B[i][j] != '.') {
+            else if (B[i][j] == '-' || B[i][j] == '|') {
+                int ver = B[i][j] == '-' ? 1 : -1;
+                V[i][j] = V[i][j + 1] = ver;
+                H[i][j] = H[i + 1][j] = -ver;
+            } else if (B[i][j] != '.') {
                 int below, right;
                 if (B[i][j] == 'F' || B[i][j] == '7')
                     below = 1;
@@ -73,9 +121,26 @@ int main() {
                 H[i][j] = -below;
                 V[i][j + 1] = right;
                 V[i][j] = -right;
-                tk[i][j] = true;
-                Q.emplace(i, j);
             }
-
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            Check(B, H, V, tk, Q, {i, j});
+    ll res = 0;
+    while (!Q.empty()) {
+        ii p = Q.front();
+        Q.pop();
+        res += Eval(p.first, p.second, H, V);
+        for (int i = 0; i < dx.size(); i++)
+            Check(B, H, V, tk, Q, {p.first + dx[i], p.second + dy[i]});
+    }
+    for (int i = 0; i < B.size(); i++) {
+        for (int j = 0; j < B[i].size(); j++)
+            if (tk[i][j])
+                cout << getSymbol(i, j, H, V);
+            else cout << B[i][j];
+        cout << endl;
+    }
+    cout << "-= Result =-\n";
+    cout << res << "\n";
     return 0;
 }
