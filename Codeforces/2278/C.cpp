@@ -18,6 +18,8 @@ int main() {
             cout << a.back() << "\n";
         else if (count(a.begin() + 1, a.end(), 1) == n - 1)
             cout << a[0] << "\n";
+        else if (count(a.begin() + 1, a.end() - 1, 1) == n - 2)
+            cout << a[0] + a.back() - 1 << "\n";
         else cout << accumulate(a.begin(), a.end(), 0) - 1 << '\n';
     }
     return 0;
