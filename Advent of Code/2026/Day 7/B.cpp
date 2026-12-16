@@ -2,27 +2,24 @@
 using namespace std;
 
 using ii = pair<int, int>;
-using sii = pair<string, ii>;
-using ss = pair<string, string>;
+using ld = long double;
 
-ii operator+(const ii& a, const ii& b) {
-    return {a.first + b.first, a.second + b.second};
-}
+constexpr ld eps = 1e-9l;
 
-ii operator-(const ii& p) {
-    return {-p.first, -p.second};
-}
+struct pos {
+    vector<int> ids;
+    vector<ii> params;
+};
 
-ii operator-(const ii& a, const ii& b) {
-    return a + (-b);
-}
+map<string, int> M;
 
-ii operator*(int a, const ii& p) {
-    return {a * p.first, a * p.second};
-}
-
-ii operator/(const ii& a, int p) {
-    return {a.first / p, a.second / p};
+int getId(const string& s) {
+    auto it = M.find(s);
+    if (it != M.end())
+        return it->second;
+    int sz = M.size();
+    M.emplace(s, sz);
+    return sz;
 }
 
 ii parsePair(string s) {
@@ -35,101 +32,98 @@ ii parsePair(string s) {
     return {a, b};
 }
 
+void Subtract(vector<vector<ld>>& B, int col, int r1, int r2) {
+    ld mult = B[r2][col] / B[r1][col];
+    for (int j = col; j < B[r2].size(); j++)
+        B[r2][col] -= mult * B[r1][j];
+}
+
 int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
     freopen("input.txt", "r", stdin);
-    freopen("output.txt", "w", stdout);
-    map<string, vector<sii>> neigh;
-    vector<array<string, 3>> mids;
-    map<ss, vector<string>> midneighs;
-    map<string, vector<int>> my;
-    map<string, ii> dist;
-    queue<string> Q;
-    set<ss> edge;
+    vector<pos> seq;
     string s;
     while (cin >> s) {
         string tmp;
         cin >> tmp;
         cin >> tmp;
+        pos p;
+        p.ids.push_back(getId(tmp));
         if (tmp == "at") {
             cin >> tmp;
-            dist[s] = parsePair(tmp);
-            Q.push(s);
+            p.params.push_back(parsePair(tmp));
         } else if (tmp == "between") {
             string a;
             cin >> a;
+            p.ids.push_back(getId(a));
             cin >> tmp;
             string b;
             cin >> b;
-            my[a].push_back(mids.size());
-            my[b].push_back(mids.size());
-            my[s].push_back(mids.size());
-            midneighs[{a, b}].push_back(s);
-            midneighs[{b, a}].push_back(s);
-            mids.push_back({a, s, b});
+            p.ids.push_back(getId(b));
         } else {
             ii add = parsePair(tmp);
+            p.params.push_back(add);
             cin >> tmp;
             cin >> tmp;
-            neigh[s].emplace_back(tmp, -add);
-            neigh[tmp].emplace_back(s, add);
-            edge.emplace(s, tmp);
-            edge.emplace(tmp, s);
+            p.ids.push_back(getId(tmp));
+        }
+        seq.push_back(p);
+    }
+    int lst = 2 * M.size();
+    vector B(2 * seq.size(), vector<ld>(lst + 1));
+    for (int i = 0; i < seq.size(); i++) {
+        auto& p = seq[i];
+        if (p.ids.size() == 1) {
+            B[2 * i][2 * p.ids[0]] = 1;
+            B[2 * i][lst] = p.params[0].first;
+            B[2 * i + 1][2 * p.ids[0] + 1] = 1;
+            B[2 * i + 1][lst] = p.params[0].second;
+        } else if (p.ids.size() == 2) {
+            B[2 * i][2 * p.ids[0]] = 1;
+            B[2 * i][2 * p.ids[1]] = -1;
+            B[2 * i][lst] = p.params[0].first;
+            B[2 * i + 1][2 * p.ids[0] + 1] = 1;
+            B[2 * i + 1][2 * p.ids[1] + 1] = -1;
+            B[2 * i + 1][lst] = p.params[0].second;
+        } else {
+            B[2 * i][2 * p.ids[0]] = 2;
+            B[2 * i][2 * p.ids[1]] = -1;
+            B[2 * i][2 * p.ids[2]] = -1;
+            B[2 * i + 1][2 * p.ids[0] + 1] = 2;
+            B[2 * i + 1][2 * p.ids[1] + 1] = -1;
+            B[2 * i + 1][2 * p.ids[2] + 1] = -1;
         }
     }
-    for (auto& [key, V] : midneighs) {
-        auto lst = V[0];
-        for (int i = 1; i < V.size(); i++) {
-            neigh[lst].emplace_back(V[i], ii{0, 0});
-            neigh[V[i]].emplace_back(lst, ii{0, 0});
-            cout << "matched " << lst << " " << V[i] << endl;
-            lst = V[i];
+    int r = 0, c = 0;
+    vector col(B.size(), lst);
+    while (r < B.size() && c < lst) {
+        cout << "r = " << r << ", c = " << c << endl;
+        int r1 = r;
+        while (r1 < B.size() && fabs(B[r1][c]) < eps)
+            ++r1;
+        if (r1 >= B.size()) {
+            ++c;
+            continue;
         }
+        swap(B[r1], B[r]);
+        for (int i = r + 1; i < B.size(); i++)
+            Subtract(B, c, r, i);
+        col[r] = c;
+        ++r; ++c;
     }
-    while (!Q.empty()) {
-        auto v = Q.front();
-        cout << v << ": " << dist[v].first << "," << dist[v].second << endl;
-        Q.pop();
-        if (v == "X") {
-            cout << dist[v].first << "," << dist[v].second << "\n";
+    for (int i = r; i < B.size(); i++)
+        if (fabs(B[i][lst]) >= eps) {
+            cout << "fails lst " << i << endl;
             return 0;
         }
-        for (auto& [u, add] : neigh[v])
-            if (!dist.contains(u)) {
-                dist[u] = dist[v] + add;
-                Q.push(u);
-            }
-        for (auto ind : my[v])
-            if (dist.contains(mids[ind][0]) && dist.contains(mids[ind][1]) &&
-                !dist.contains(mids[ind][2])) {
-                dist[mids[ind][2]] = 2 * dist[mids[ind][1]] - dist[mids[ind][0]];
-                Q.push(mids[ind][2]);
-            } else if (dist.contains(mids[ind][2]) && dist.contains(mids[ind][1]) &&
-                !dist.contains(mids[ind][0])) {
-                dist[mids[ind][0]] = 2 * dist[mids[ind][1]] - dist[mids[ind][2]];
-                Q.push(mids[ind][0]);
-            } else if (dist.contains(mids[ind][0]) && dist.contains(mids[ind][2]) &&
-                !dist.contains(mids[ind][1])) {
-                dist[mids[ind][1]] = (dist[mids[ind][0]] + dist[mids[ind][2]]) / 2;
-                Q.push(mids[ind][1]);
-            }
+    vector<ld> res(lst);
+    for (int i = r - 1; i >= 0; i--) {
+        ld cur = B[i][lst];
+        for (int j = lst - 1; j > col[i]; j--)
+            cur -= res[j] * B[i][j];
+        res[col[i]] = cur / B[i][col[i]];
     }
-    for (auto& V : mids) {
-        int cnt = 0;
-        for (auto x : V)
-            cnt += dist.contains(x);
-        cout << cnt << endl;
-        if (cnt == 1) {
-            vector<string> tmp;
-            for (auto x : V)
-                if (!dist.contains(x))
-                    tmp.push_back(x);
-            if (edge.contains({tmp[0], tmp[1]})) {
-                cout <<"found!" << endl;
-            }
-        }
-    }
-    cout << ":(\n";
+    cout << res[2 * getId("SHOVEL")] << "," << res[2 * getId("SHOVEL") + 1] << endl;
     return 0;
 }

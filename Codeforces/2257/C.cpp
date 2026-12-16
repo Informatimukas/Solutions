@@ -36,16 +36,9 @@ int main()
         for (auto& x : a)
             cin >> x;
         ranges::sort(a, {}, [&](auto&& x) { return nodes[x].lef; });
-        int root = a.size() == 1 ? a[0] : -1;
+        cout << a.size() - 1;
         for (int i = 1; i < a.size(); i++)
-            if (nodes[a[i]].rig <= nodes[a[i - 1]].rig) {
-                root = a[i - 1];
-                break;
-            }
-        cout << a.size() - (root != -1);
-        for (auto x : a)
-            if (x != root)
-                cout << " " << x;
+            cout << " " << a[i];
         cout << "\n";
     }
     return 0;
