@@ -7,6 +7,44 @@ using ll = long long;
 const vector dx = {-1, 0, 1, 0};
 const vector dy = {0, -1, 0, 1};
 
+struct state {
+    vector<string> B;
+    vector<vector<int>> H, V;
+    vector<vector<bool>> tk;
+};
+
+bool Fill(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& V,
+    const vector<vector<bool>>& fullCell, vector<vector<bool>>& tk) {
+    if (!fullCell[r][c])
+        return true;
+    tk[r][c] = true;
+    if (H[r][c] == 1)
+        if (Fill(r - 1, c, H, V, fullCell, tk))
+            return true;
+    if (H[r + 1][c] == 1)
+        if (Fill(r + 1, c, H, V, fullCell, tk))
+            return true;
+    if (V[r][c] == 1)
+        if (Fill(r, c - 1, H, V, fullCell, tk))
+            return true;
+    if (V[r][c + 1] == 1)
+        if (Fill(r, c + 1, H, V, fullCell, tk))
+            return true;
+    return false;
+}
+
+bool stillCorrect(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& V,
+    const vector<vector<bool>>& fullCell) {
+    vector tk(H.size(), vector(H[0].size(), false));
+    if (Fill(r, c, H, V, fullCell, tk))
+        return true;
+    for (int i = 0; i < H.size(); i++)
+        for (int j = 0; j < H[i].size(); j++)
+            if (fullCell[i][j] && !tk[i][j])
+                return false;
+    return true;
+}
+
 void Inc(int& blocked, int& good, int x) {
     if (x == -1)
         ++blocked;
@@ -78,9 +116,6 @@ int Eval(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& 
         cout << "right " << V[r][c + 1] << endl;
         sym = 0;
     }
-    cout << "r = " << r << ", c = " << c << endl;
-    cout << "mult = " << mult << endl;
-    cout << "sym = " << sym << endl;
     return mult * sym;
 }
 
@@ -88,7 +123,6 @@ int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
     freopen("input.txt", "r", stdin);
-    freopen("output.txt", "w", stdout);
     string s;
     vector<string> B;
     while (cin >> s)

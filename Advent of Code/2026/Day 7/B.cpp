@@ -19,6 +19,7 @@ int getId(const string& s) {
         return it->second;
     int sz = M.size();
     M.emplace(s, sz);
+    cout << "s = " << s << ", id = " << sz << endl;
     return sz;
 }
 
@@ -35,7 +36,7 @@ ii parsePair(string s) {
 void Subtract(vector<vector<ld>>& B, int col, int r1, int r2) {
     ld mult = B[r2][col] / B[r1][col];
     for (int j = col; j < B[r2].size(); j++)
-        B[r2][col] -= mult * B[r1][j];
+        B[r2][j] -= mult * B[r1][j];
 }
 
 int main() {
@@ -49,7 +50,7 @@ int main() {
         cin >> tmp;
         cin >> tmp;
         pos p;
-        p.ids.push_back(getId(tmp));
+        p.ids.push_back(getId(s));
         if (tmp == "at") {
             cin >> tmp;
             p.params.push_back(parsePair(tmp));
@@ -98,7 +99,10 @@ int main() {
     int r = 0, c = 0;
     vector col(B.size(), lst);
     while (r < B.size() && c < lst) {
-        cout << "r = " << r << ", c = " << c << endl;
+       /* cout << "r = " << r << ", c = " << c << endl;
+        for (int i = 0; i < B.size(); i++)
+            for (int j = 0; j < B[i].size(); j++)
+                cout << B[i][j] << (j + 1 < B[i].size() ? ' ' : '\n');*/
         int r1 = r;
         while (r1 < B.size() && fabs(B[r1][c]) < eps)
             ++r1;
@@ -124,6 +128,6 @@ int main() {
             cur -= res[j] * B[i][j];
         res[col[i]] = cur / B[i][col[i]];
     }
-    cout << res[2 * getId("SHOVEL")] << "," << res[2 * getId("SHOVEL") + 1] << endl;
+    cout << res[2 * getId("X")] << "," << res[2 * getId("X") + 1] << endl;
     return 0;
 }
