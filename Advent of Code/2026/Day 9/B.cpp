@@ -8,7 +8,6 @@ const vector dx = {-1, 0, 1, 0};
 const vector dy = {0, -1, 0, 1};
 
 struct state {
-    vector<string> B;
     vector<vector<int>> H, V;
     vector<vector<bool>> tk;
 };
@@ -17,6 +16,8 @@ bool Fill(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>&
     const vector<vector<bool>>& fullCell, vector<vector<bool>>& tk) {
     if (!fullCell[r][c])
         return true;
+    if (tk[r][c])
+        return false;
     tk[r][c] = true;
     if (H[r][c] == 1)
         if (Fill(r - 1, c, H, V, fullCell, tk))
@@ -119,6 +120,43 @@ int Eval(int r, int c, const vector<vector<int>>& H, const vector<vector<int>>& 
     return mult * sym;
 }
 
+bool Progress(const vector<string>& B, state& S, int r, int c) {
+    queue<ii> Q;
+    Check(B, S.H, S.V, S.tk, Q, {r, c});
+    while (!Q.empty()) {
+        ii p = Q.front();
+        Q.pop();
+        for (int i = 0; i < dx.size(); i++)
+            Check(B, S.H, S.V, S.tk, Q, {p.first + dx[i], p.second + dy[i]});
+    }
+    return stillCorrect(r, c, S.H, S.V, S.tk);
+}
+
+bool Solve(const vector<string>& B, state& mem) {
+    for (int i = 0; i < B.size(); i++)
+        for (int j = 0; j < B[i].length(); j++)
+            if (!mem.tk[i][j] && B[i][j] != '#') {
+                if (mem.H[i + 1][j] == 0) {
+                    state S = mem;
+                    S.H[i + 1][j] = 1;
+                    if (Progress(B, S, i, j) && Solve(B, S)) {
+                        mem = S;
+                        return true;
+                    }
+                }
+                if (mem.V[i][j + 1] == 0) {
+                    state S = mem;
+                    S.V[i][j + 1] = 1;
+                    if (Progress(B, S, i, j) && Solve(B, S)) {
+                        mem = S;
+                        return true;
+                    }
+                }
+                return false;
+            }
+    return true;
+}
+
 int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
@@ -130,7 +168,7 @@ int main() {
     int n = B.size(), m = B[0].length();
     vector H(n + 1, vector(m + 1, 0));
     vector V(n + 1, vector(m + 1, 0));
-    vector tk(n, vector(m, false));
+    vector tk(n + 1, vector(m + 1, false));
     queue<ii> Q;
     for (int i = 0; i < n; i++)
         V[i][0] = V[i][m] = -1;
@@ -160,21 +198,26 @@ int main() {
     for (int i = 0; i < n; i++)
         for (int j = 0; j < m; j++)
             Check(B, H, V, tk, Q, {i, j});
-    ll res = 0;
     while (!Q.empty()) {
         ii p = Q.front();
         Q.pop();
-        res += Eval(p.first, p.second, H, V);
         for (int i = 0; i < dx.size(); i++)
             Check(B, H, V, tk, Q, {p.first + dx[i], p.second + dy[i]});
     }
-    for (int i = 0; i < B.size(); i++) {
-        for (int j = 0; j < B[i].size(); j++)
-            if (tk[i][j])
-                cout << getSymbol(i, j, H, V);
-            else cout << B[i][j];
-        cout << endl;
+    cout << "ended1" << endl;
+    state mem;
+    mem.H = H;
+    mem.V = V;
+    mem.tk = tk;
+    if (!Solve(B, mem)) {
+        cout << "failed :(" << endl;
+        return 0;
     }
+    ll res = 0;
+    for (int i = 0; i < B.size(); i++)
+        for (int j = 0; j < B[i].size(); j++)
+            if (mem.tk[i][j])
+                res += Eval(i, j, mem.H, mem.V);
     cout << "-= Result =-\n";
     cout << res << "\n";
     return 0;
