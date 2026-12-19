@@ -132,26 +132,53 @@ bool Progress(const vector<string>& B, state& S, int r, int c) {
     return stillCorrect(r, c, S.H, S.V, S.tk);
 }
 
+bool checkClose(const vector<string>& B, state& mem, int r, int c) {
+    return B[r][c] != '#' && !mem.tk[r][c] &&
+        (mem.H[r][c] == 1 || mem.V[r][c] == 1 || mem.H[r + 1][c] == 1 || mem.V[r][c + 1] == 1);
+}
+
 bool Solve(const vector<string>& B, state& mem) {
     for (int i = 0; i < B.size(); i++)
         for (int j = 0; j < B[i].length(); j++)
-            if (!mem.tk[i][j] && B[i][j] != '#') {
+            if (checkClose(B, mem, i, j)) {
+                vector<state> goodStates;
+                if (mem.H[i][j] == 0) {
+                    state S = mem;
+                    S.H[i][j] = 1;
+                    if (Progress(B, S, i, j))
+                        goodStates.push_back(S);
+                }
                 if (mem.H[i + 1][j] == 0) {
                     state S = mem;
                     S.H[i + 1][j] = 1;
-                    if (Progress(B, S, i, j) && Solve(B, S)) {
-                        mem = S;
-                        return true;
-                    }
+                    if (Progress(B, S, i, j))
+                        goodStates.push_back(S);
+                }
+                if (mem.V[i][j] == 0) {
+                    state S = mem;
+                    S.V[i][j] = 1;
+                    if (Progress(B, S, i, j))
+                        goodStates.push_back(S);
                 }
                 if (mem.V[i][j + 1] == 0) {
                     state S = mem;
                     S.V[i][j + 1] = 1;
-                    if (Progress(B, S, i, j) && Solve(B, S)) {
-                        mem = S;
-                        return true;
-                    }
+                    if (Progress(B, S, i, j))
+                        goodStates.push_back(S);
                 }
+                if (goodStates.size() == 1) {
+                    mem = goodStates[0];
+                    return Solve(B, mem);
+                }
+                if (goodStates.empty()) {
+                    cout << "badsiz = 0 " << endl;
+                    return false;
+                }
+            }
+    for (int i = 0; i < B.size(); i++)
+        for (int j = 0; j < B[i].length(); j++)
+            if (!mem.tk[i][j] && B[i][j] != '#') {
+                cout << "failed :( " << i << " " << j << endl;
                 return false;
             }
     return true;
