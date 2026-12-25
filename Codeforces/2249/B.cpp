@@ -36,6 +36,9 @@ ll Solve(const vector<int>& a) {
         }
     if (a[l] != n - 1)
         return 0;
+    for (int i = l; i <= r; i++)
+        if (a[i] != n - 1)
+            return 0;
     if (val < n - 1)
         cnt += n - 2 - val;
     res = 2 * res % mod;
